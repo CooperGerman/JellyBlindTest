@@ -594,9 +594,9 @@
           <fieldset class="blind-source-config" id="source-config">
             <label class="blind-source-field" for="source-select">Mode
               <select class="blind-source-select" id="source-select" aria-label="Choose a mode">
-                <option value="popular" hidden>Most popular</option>
+                <option value="popular" selected hidden>Most popular</option>
                 <option value="playlist">Playlist</option>
-                <option value="expert" selected>Expert</option>
+                <option value="expert">Expert</option>
               </select>
             </label>
             <label class="blind-source-field" id="source-variant-field" for="source-variant">Strategy
@@ -812,6 +812,7 @@
       let libraryArtistCount = null;
       let popularGenreMatches = null;
       let popularGenreMatchesKey = '';
+      const popularDecadeMatches = new Map();
       let currentTrack = null;
       let round = 0;
       let score = 0;
@@ -1113,7 +1114,7 @@
       }
 
       function isDecadeSelectionMode() {
-        return sourceSelect.value === 'expert' && sourceVariantSelect.value === 'by-decade';
+        return ['expert', 'popular'].includes(sourceSelect.value) && sourceVariantSelect.value === 'by-decade';
       }
 
       function getPlannedRoundCount() {
@@ -1193,7 +1194,7 @@
           { value: 'by-artist', label: 'By artist' },
           { value: 'by-genre', label: 'By genre' },
         ];
-        if (mode === 'expert') variants.push({ value: 'by-decade', label: 'By decade' });
+        if (mode === 'expert' || mode === 'popular') variants.push({ value: 'by-decade', label: 'By decade' });
         sourceVariantSelect.replaceChildren(...variants.map(variant => {
           const option = document.createElement('option');
           option.value = variant.value;
@@ -1223,6 +1224,9 @@
           else if (variant === 'all') message = 'Songs are weighted by Deezer rank across the top ' + popularTrackPoolSize + '.';
           else if (variant === 'by-artist' && !selectedArtist) message = 'Search for and select an artist to continue.';
           else if (variant === 'by-genre' && selectedGenres.length === 0) message = 'Add one or more genres to continue.';
+          else if (variant === 'by-decade') message = selectedDecades.length === 0
+            ? 'Add one or more decades to continue.'
+            : selectedDecades.length + ' decades × ' + roundsPerDecade + ' rounds = ' + roundsPerDecade * selectedDecades.length + ' total rounds.';
         } else if (mode === 'playlist') {
           const playlist = playlistSelect.selectedOptions[0];
           if (!playlistSelect.value) message = 'Choose a playlist to continue.';
@@ -1248,7 +1252,7 @@
         sourceWarning.hidden = !message;
         const needsArtist = mode !== 'playlist' && variant === 'by-artist';
         const needsGenres = mode !== 'playlist' && variant === 'by-genre';
-        const needsDecades = mode === 'expert' && variant === 'by-decade';
+        const needsDecades = isDecadeSelectionMode();
         const selectedPlaylist = playlistSelect.selectedOptions[0];
         const selectedPlaylistCount = Number(selectedPlaylist?.dataset.songCount);
         return !((mode === 'popular' && !popularityProviderAvailable)
@@ -1770,6 +1774,62 @@
         throw new Error('No ranked songs were found for the selected genres.');
       }
 
+      async function choosePopularDecadeTrack(userId) {
+        await loadPopularTracks();
+        const decadeIndex = Math.floor(round / roundsPerDecade);
+        const decade = selectedDecades[decadeIndex];
+        if (!decade) throw new Error('No decade is selected for this round.');
+
+        const decadeKey = String(decade.startYear);
+        const activeKey = 'popular:' + decadeKey;
+        if (activeDecadeKey !== activeKey) {
+          activeDecadeKey = activeKey;
+          usedIds.clear();
+        }
+
+        if (!popularDecadeMatches.has(decadeKey)) {
+          const rankedIds = popularTracks.map(track => track.itemId ?? track.ItemId).filter(Boolean);
+          const releaseYears = new Map();
+          for (let index = 0; index < rankedIds.length; index += 100) {
+            const response = await api.getItems(userId, {
+              Ids: rankedIds.slice(index, index + 100),
+              Limit: 100,
+              Fields: 'ProductionYear,PremiereDate',
+            });
+            (response?.Items ?? []).forEach(item => {
+              const year = getReleaseYear(item);
+              if (year) releaseYears.set(normalizeItemId(item.Id), year);
+            });
+          }
+          const matchingTracks = popularTracks.filter(track => {
+            const year = releaseYears.get(normalizeItemId(track.itemId ?? track.ItemId));
+            return year >= decade.startYear && year < decade.startYear + 10;
+          });
+          popularDecadeMatches.set(decadeKey, matchingTracks);
+        }
+
+        const decadeTracks = popularDecadeMatches.get(decadeKey);
+        if (!decadeTracks.length) throw new Error('No ranked songs were found for ' + decade.label + '.');
+        let candidates = decadeTracks.filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
+        if (candidates.length === 0) {
+          usedIds.clear();
+          candidates = decadeTracks;
+        }
+
+        while (candidates.length) {
+          const selected = chooseWeightedTrack(candidates);
+          candidates.splice(candidates.indexOf(selected), 1);
+          const itemId = selected.itemId ?? selected.ItemId;
+          try {
+            const item = await api.getItem(userId, itemId);
+            if (!item?.Id) continue;
+            usedIds.add(normalizeItemId(item.Id));
+            return item;
+          } catch (_) {}
+        }
+        throw new Error('No playable ranked songs were found for ' + decade.label + '.');
+      }
+
       async function chooseLibraryArtist(userId) {
         if (libraryArtistCount === null) {
           const response = await api.ajax({
@@ -1817,6 +1877,7 @@
           if (variant === 'artist') return choosePopularTrack(userId);
           if (variant === 'all') return chooseTopRankedTrack(userId);
           if (variant === 'by-artist') return choosePopularArtistTrack(userId);
+          if (variant === 'by-decade') return choosePopularDecadeTrack(userId);
           return choosePopularGenreTrack(userId);
         }
 
@@ -2181,6 +2242,7 @@
         decadeTrackCounts.clear();
         activeDecadeKey = '';
         popularTracks = null;
+        popularDecadeMatches.clear();
         popularGenreMatches = null;
         usedPopularArtists.clear();
         usedExpertArtists.clear();
@@ -2216,6 +2278,7 @@
         totalCount = null;
         decadeTrackCounts.clear();
         activeDecadeKey = '';
+        popularDecadeMatches.clear();
         usedIds.clear();
         usedPopularArtists.clear();
         usedExpertArtists.clear();
@@ -2247,6 +2310,7 @@
       });
       genreFilterInput.addEventListener('input', () => searchCatalog('Genres', genreFilterInput, genreSuggestions));
       addGenreButton.addEventListener('click', addSelectedGenre);
+      addDecadeButton.addEventListener('click', addSelectedDecade);
 
       musicVolumeInput.addEventListener('input', () => {
         musicVolume = Number(musicVolumeInput.value) / 100;

@@ -8,6 +8,14 @@
     "overview": "Adds a five-round blind test game using songs from the signed-in user's Jellyfin library.",
     "versions": [
       {
+        "version": "0.1.45.0",
+        "changelog": "- Add decade-based picking to Popular mode using ranked songs.\n- Default the configurator to Most popular when available and enable adding decade intervals.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/CooperGerman/JellyBlindTest/main/plugin/JellyBlindTest.zip",
+        "checksum": "219efc8c15abdc6c305a50dca89f895b",
+        "timestamp": "2026-11-01T18:19:40Z"
+      },
+      {
         "version": "0.1.44.0",
         "changelog": "- Add Expert decade selection with oldest-first round groups and a total-round multiplier.\n- Show the multiplier in the configurator.",
         "targetAbi": "12.1.0.0",
