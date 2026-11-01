@@ -352,14 +352,16 @@
       background: var(--blind-bg);
       font: inherit;
     }
-    #JellyBlindTestPage .blind-genre-picker {
+    #JellyBlindTestPage .blind-genre-picker,
+    #JellyBlindTestPage .blind-decade-picker {
       display: flex;
       flex: 1 1 100%;
       flex-wrap: wrap;
       align-items: end;
       gap: 8px;
     }
-    #JellyBlindTestPage .blind-genre-picker[hidden] { display: none; }
+    #JellyBlindTestPage .blind-genre-picker[hidden],
+    #JellyBlindTestPage .blind-decade-picker[hidden] { display: none; }
     #JellyBlindTestPage .blind-selected-genres {
       display: flex;
       flex: 1 1 100%;
@@ -370,6 +372,30 @@
       list-style: none;
     }
     #JellyBlindTestPage .blind-selected-genres:empty { display: none; }
+    #JellyBlindTestPage .blind-selected-decades {
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    #JellyBlindTestPage .blind-selected-decades:empty { display: none; }
+    #JellyBlindTestPage .blind-selected-decades button {
+      padding: 4px 8px;
+      border: 1px solid var(--blind-line);
+      border-radius: 4px;
+      color: var(--blind-text);
+      background: var(--blind-panel);
+      cursor: pointer;
+    }
+    #JellyBlindTestPage .blind-decade-note {
+      flex: 1 1 100%;
+      margin: 0;
+      color: var(--blind-muted);
+      font-size: 12px;
+    }
     #JellyBlindTestPage .blind-selected-genres button {
       padding: 4px 8px;
       border: 1px solid var(--blind-line);
@@ -579,6 +605,7 @@
                 <option value="all">All songs</option>
                 <option value="by-artist">By artist</option>
                 <option value="by-genre">By genre</option>
+                <option value="by-decade">By decade</option>
               </select>
             </label>
             <label class="blind-source-field" id="playlist-field" for="playlist-select" hidden>Playlist
@@ -598,13 +625,30 @@
               <button class="blind-button" id="add-genre-button" type="button">Add genre</button>
               <ul class="blind-selected-genres" id="selected-genres" aria-label="Selected genres"></ul>
             </div>
+            <div class="blind-decade-picker" id="decade-filter-field" hidden>
+              <label class="blind-source-field" for="decade-select">Decades
+                <select class="blind-source-select" id="decade-select" aria-label="Choose a decade">
+                  <option value="1950">1950s</option>
+                  <option value="1960">1960s</option>
+                  <option value="1970">1970s</option>
+                  <option value="1980">1980s</option>
+                  <option value="1990">1990s</option>
+                  <option value="2000">2000s</option>
+                  <option value="2010">2010s</option>
+                  <option value="2020">2020s</option>
+                </select>
+              </label>
+              <button class="blind-button" id="add-decade-button" type="button">Add decade</button>
+              <ul class="blind-selected-decades" id="selected-decades" aria-label="Selected decades"></ul>
+              <p class="blind-decade-note" id="decade-note">Each selected decade adds the configured rounds to the session. Decades play oldest first.</p>
+            </div>
           </fieldset>
           <button class="blind-button primary" id="start-button" type="button">Start test</button>
           <p class="blind-source-warning" id="source-warning" role="status" hidden></p>
           <details class="blind-session-settings">
             <summary>Session settings (not saved)</summary>
             <fieldset id="session-settings-fields">
-              <label for="session-round-count">Rounds
+              <label id="session-rounds-label" for="session-round-count">Rounds
                 <input id="session-round-count" type="number" min="1" max="20" step="1" value="5">
               </label>
               <label for="session-guessing-seconds">Guessing time (seconds)
@@ -724,9 +768,14 @@
       const genreSuggestions = document.getElementById('genre-suggestions');
       const addGenreButton = document.getElementById('add-genre-button');
       const selectedGenresList = document.getElementById('selected-genres');
+      const decadeFilterField = document.getElementById('decade-filter-field');
+      const decadeSelect = document.getElementById('decade-select');
+      const addDecadeButton = document.getElementById('add-decade-button');
+      const selectedDecadesList = document.getElementById('selected-decades');
       const sourceWarning = document.getElementById('source-warning');
       const sessionSettingsFields = document.getElementById('session-settings-fields');
       const sessionRoundsInput = document.getElementById('session-round-count');
+      const sessionRoundsLabel = document.getElementById('session-rounds-label');
       const sessionGuessingInput = document.getElementById('session-guessing-seconds');
       const sessionRevealInput = document.getElementById('session-reveal-seconds');
       const sessionRankPoolInput = document.getElementById('session-rank-pool-size');
@@ -755,6 +804,9 @@
       let artistChoices = [];
       let genreChoices = [];
       let selectedGenres = [];
+      let selectedDecades = [];
+      let roundsPerDecade = DEFAULT_ROUNDS;
+      const decadeTrackCounts = new Map();
       let catalogSearchTimers = { Artists: 0, Genres: 0 };
       let catalogSearchRequests = { Artists: 0, Genres: 0 };
       let libraryArtistCount = null;
@@ -775,6 +827,7 @@
       let activeAudio = audioPlayers[0];
       let musicVolume = 1;
       let totalCount = null;
+      let activeDecadeKey = '';
       let popularTracks = null;
       const usedIds = new Set();
       const usedPopularArtists = new Set();
@@ -1059,15 +1112,26 @@
         return sourceSelect.value !== 'playlist' && sourceVariantSelect.value === 'by-artist';
       }
 
+      function isDecadeSelectionMode() {
+        return sourceSelect.value === 'expert' && sourceVariantSelect.value === 'by-decade';
+      }
+
+      function getPlannedRoundCount() {
+        return isDecadeSelectionMode() && selectedDecades.length > 0
+          ? roundsPerDecade * selectedDecades.length
+          : roundsPerDecade;
+      }
+
       function updateRoundCounter(isLoadingNextRound = false) {
-        const displayedRound = Math.max(1, Math.min(totalRounds, round + Number(isLoadingNextRound)));
-        roundHeading.textContent = 'Round ' + displayedRound + ' of ' + totalRounds;
+        const displayedTotal = sessionActive ? totalRounds : getPlannedRoundCount();
+        const displayedRound = Math.max(1, Math.min(displayedTotal, round + Number(isLoadingNextRound)));
+        roundHeading.textContent = 'Round ' + displayedRound + ' of ' + displayedTotal;
         roundStatus.textContent = sessionActive
           ? 'Playing round ' + displayedRound
-          : round >= totalRounds && !resultsSummary.hidden
+          : round >= displayedTotal && !resultsSummary.hidden
             ? 'Set complete'
             : 'Ready to start';
-        scoreTotalLabel.textContent = String(totalRounds * 2);
+        scoreTotalLabel.textContent = String(displayedTotal * 2);
       }
 
       async function loadSettings() {
@@ -1084,7 +1148,10 @@
           const legacyPreview = Number(settings?.previewSeconds ?? settings?.PreviewSeconds);
           const legacyAnswer = Number(settings?.answerSeconds ?? settings?.AnswerSeconds);
           const configuredReveal = Number(settings?.revealSeconds ?? settings?.RevealSeconds);
-          if (Number.isFinite(configuredRounds)) totalRounds = Math.max(1, Math.min(20, Math.round(configuredRounds)));
+          if (Number.isFinite(configuredRounds)) {
+            roundsPerDecade = Math.max(1, Math.min(20, Math.round(configuredRounds)));
+            totalRounds = roundsPerDecade;
+          }
           if (Number.isFinite(configuredGuessing) && configuredGuessing > 0) {
             guessingSeconds = Math.max(1, Math.min(150, Math.round(configuredGuessing)));
           } else if (Number.isFinite(legacyPreview) && Number.isFinite(legacyAnswer)) {
@@ -1126,6 +1193,7 @@
           { value: 'by-artist', label: 'By artist' },
           { value: 'by-genre', label: 'By genre' },
         ];
+        if (mode === 'expert') variants.push({ value: 'by-decade', label: 'By decade' });
         sourceVariantSelect.replaceChildren(...variants.map(variant => {
           const option = document.createElement('option');
           option.value = variant.value;
@@ -1139,8 +1207,11 @@
         playlistField.hidden = mode !== 'playlist';
         artistFilterField.hidden = mode === 'playlist' || sourceVariantSelect.value !== 'by-artist';
         genreFilterField.hidden = mode === 'playlist' || sourceVariantSelect.value !== 'by-genre';
+        decadeFilterField.hidden = !isDecadeSelectionMode();
+        sessionRoundsLabel.textContent = isDecadeSelectionMode() ? 'Rounds per decade' : 'Rounds';
         sessionRankPoolSetting.hidden = mode !== 'popular' || !popularityProviderAvailable;
         updateSourceWarning();
+        updateRoundCounter();
       }
 
       function updateSourceWarning() {
@@ -1157,27 +1228,35 @@
           if (!playlistSelect.value) message = 'Choose a playlist to continue.';
           else {
             const songCount = Number(playlist.dataset.songCount);
-            if (Number.isFinite(songCount) && songCount < totalRounds) {
+            const plannedRounds = getPlannedRoundCount();
+            if (Number.isFinite(songCount) && songCount < plannedRounds) {
               message = songCount < 1
                 ? 'This playlist has no songs available.'
-                : 'This playlist has ' + songCount + ' song' + (songCount === 1 ? '' : 's') + ' for ' + totalRounds + ' rounds; songs may repeat.';
+                : 'This playlist has ' + songCount + ' song' + (songCount === 1 ? '' : 's') + ' for ' + plannedRounds + ' rounds; songs may repeat.';
             }
           }
         } else if (variant === 'artist') message = 'A random artist will be selected from your library.';
         else if (variant === 'by-artist' && !selectedArtist) message = 'Search for and select an artist to continue.';
         else if (variant === 'by-genre' && selectedGenres.length === 0) message = 'Add one or more genres to continue.';
+        else if (mode === 'expert' && variant === 'by-decade') {
+          message = selectedDecades.length === 0
+            ? 'Add one or more decades to continue.'
+            : selectedDecades.length + ' decades × ' + roundsPerDecade + ' rounds = ' + roundsPerDecade * selectedDecades.length + ' total rounds.';
+        }
 
         sourceWarning.textContent = message;
         sourceWarning.hidden = !message;
         const needsArtist = mode !== 'playlist' && variant === 'by-artist';
         const needsGenres = mode !== 'playlist' && variant === 'by-genre';
+        const needsDecades = mode === 'expert' && variant === 'by-decade';
         const selectedPlaylist = playlistSelect.selectedOptions[0];
         const selectedPlaylistCount = Number(selectedPlaylist?.dataset.songCount);
         return !((mode === 'popular' && !popularityProviderAvailable)
           || (mode === 'playlist' && !playlistSelect.value)
           || (mode === 'playlist' && Number.isFinite(selectedPlaylistCount) && selectedPlaylistCount < 1)
           || (needsArtist && !selectedArtist)
-          || (needsGenres && selectedGenres.length === 0));
+          || (needsGenres && selectedGenres.length === 0)
+          || (needsDecades && selectedDecades.length === 0));
       }
 
       function searchCatalog(type, input, datalist) {
@@ -1252,8 +1331,39 @@
         updateSourceWarning();
       }
 
+      function renderSelectedDecades() {
+        selectedDecadesList.replaceChildren(...selectedDecades.map((decade, index) => {
+          const item = document.createElement('li');
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.textContent = decade.label + ' ×';
+          removeButton.setAttribute('aria-label', 'Remove ' + decade.label);
+          removeButton.addEventListener('click', () => {
+            selectedDecades.splice(index, 1);
+            resetSourceSampling();
+            renderSelectedDecades();
+            updateSourceWarning();
+            updateRoundCounter();
+          });
+          item.append(removeButton);
+          return item;
+        }));
+      }
+
+      function addSelectedDecade() {
+        const startYear = Number(decadeSelect.value);
+        const option = decadeSelect.selectedOptions[0];
+        if (!Number.isInteger(startYear) || !option || selectedDecades.some(decade => decade.startYear === startYear)) return;
+        selectedDecades.push({ startYear, label: option.textContent });
+        selectedDecades.sort((left, right) => left.startYear - right.startYear);
+        resetSourceSampling();
+        renderSelectedDecades();
+        updateSourceWarning();
+        updateRoundCounter();
+      }
+
       function populateSessionSettings() {
-        sessionRoundsInput.value = String(totalRounds);
+        sessionRoundsInput.value = String(roundsPerDecade);
         sessionGuessingInput.value = String(guessingSeconds);
         sessionRevealInput.value = String(revealSeconds);
         sessionRankPoolInput.value = String(popularTrackPoolSize);
@@ -1264,7 +1374,10 @@
           const value = Number.parseInt(input.value, 10);
           return Number.isFinite(value) ? Math.max(minimum, Math.min(maximum, value)) : fallback;
         };
-        totalRounds = readBoundedValue(sessionRoundsInput, 1, 20, totalRounds);
+        roundsPerDecade = readBoundedValue(sessionRoundsInput, 1, 20, roundsPerDecade);
+        totalRounds = isDecadeSelectionMode()
+          ? roundsPerDecade * selectedDecades.length
+          : roundsPerDecade;
         guessingSeconds = readBoundedValue(sessionGuessingInput, 1, 150, guessingSeconds);
         revealSeconds = readBoundedValue(sessionRevealInput, 1, 30, revealSeconds);
         popularTrackPoolSize = readBoundedValue(sessionRankPoolInput, 1, 5000, popularTrackPoolSize);
@@ -1708,6 +1821,7 @@
         }
 
         let selectionFilters = {};
+        let decadeCacheKey = '';
         if (mode === 'expert') {
           if (variant === 'artist') {
             const artist = await chooseLibraryArtist(userId);
@@ -1716,6 +1830,19 @@
             selectionFilters = { ArtistIds: [selectedArtist.Id] };
           } else if (variant === 'by-genre') {
             selectionFilters = { Genres: selectedGenres.map(genre => genre.Name) };
+          } else if (variant === 'by-decade') {
+            const decadeIndex = Math.floor(round / roundsPerDecade);
+            const decade = selectedDecades[decadeIndex];
+            if (!decade) throw new Error('No decade is selected for this round.');
+            decadeCacheKey = String(decade.startYear);
+            if (activeDecadeKey !== decadeCacheKey) {
+              activeDecadeKey = decadeCacheKey;
+              usedIds.clear();
+            }
+            totalCount = decadeTrackCounts.get(decadeCacheKey) ?? null;
+            selectionFilters = {
+              Years: Array.from({ length: 10 }, (_, index) => decade.startYear + index),
+            };
           }
         }
         const baseQuery = {
@@ -1750,6 +1877,7 @@
         if (totalCount === null) {
           const countResponse = await getAudioItems(null, true);
           totalCount = Number(countResponse?.TotalRecordCount ?? 0);
+          if (decadeCacheKey) decadeTrackCounts.set(decadeCacheKey, totalCount);
         }
 
         if (totalCount < 1) throw new Error(mode === 'playlist'
@@ -2050,6 +2178,8 @@
         resultsBody.replaceChildren();
         resultsSummary.hidden = true;
         totalCount = null;
+        decadeTrackCounts.clear();
+        activeDecadeKey = '';
         popularTracks = null;
         popularGenreMatches = null;
         usedPopularArtists.clear();
@@ -2084,6 +2214,8 @@
 
       function resetSourceSampling() {
         totalCount = null;
+        decadeTrackCounts.clear();
+        activeDecadeKey = '';
         usedIds.clear();
         usedPopularArtists.clear();
         usedExpertArtists.clear();

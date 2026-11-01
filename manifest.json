@@ -8,6 +8,14 @@
     "overview": "Adds a five-round blind test game using songs from the signed-in user's Jellyfin library.",
     "versions": [
       {
+        "version": "0.1.44.0",
+        "changelog": "- Add Expert decade selection with oldest-first round groups and a total-round multiplier.\n- Show the multiplier in the configurator.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/CooperGerman/JellyBlindTest/main/plugin/JellyBlindTest.zip",
+        "checksum": "7b0a03bc6432d9ec403ed8a90a2ab024",
+        "timestamp": "2026-11-01T17:34:50Z"
+      },
+      {
         "version": "0.1.43.0",
         "changelog": "- Ask for song title and album release year in selected-artist rounds.\n- Accept artist guesses matching at least half the credited artists.",
         "targetAbi": "12.1.0.0",
