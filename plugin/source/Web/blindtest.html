@@ -621,12 +621,12 @@
         </div>
 
         <form class="blind-answer" id="answer-form">
-          <label for="answer-input">Song title and/or artist</label>
+          <label id="answer-label" for="answer-input">Song title and/or artist</label>
           <div class="blind-answer-row">
             <input id="answer-input" name="answer" type="text" autocomplete="off" placeholder="Type the song title or artist">
             <button class="blind-button" id="submit-button" type="submit">Check answer</button>
           </div>
-          <p class="blind-answer-hint">Guesses accumulate during the round; separate entries can combine to make a match.</p>
+          <p class="blind-answer-hint" id="answer-hint">Guesses accumulate during the round; separate entries can combine to make a match.</p>
         </form>
         <p class="blind-result" id="result" role="status" aria-live="polite"></p>
         <audio id="audio" preload="none"></audio>
@@ -700,6 +700,8 @@
       const volumePanel = document.getElementById('volume-panel');
       const answerForm = document.getElementById('answer-form');
       const answerInput = document.getElementById('answer-input');
+      const answerLabel = document.getElementById('answer-label');
+      const answerHint = document.getElementById('answer-hint');
       const submitButton = document.getElementById('submit-button');
       const stageTitle = document.getElementById('stage-title');
       const stageCopy = document.getElementById('stage-copy');
@@ -873,10 +875,10 @@
           songBadge.textContent = 'Song matched';
           matchBadges.append(songBadge);
         }
-        if (roundResult.artistMatched) {
+        if (roundResult.songYearMode ? roundResult.yearMatched : roundResult.artistMatched) {
           const artistBadge = document.createElement('span');
           artistBadge.className = 'blind-match-badge';
-          artistBadge.textContent = 'Artist matched';
+          artistBadge.textContent = roundResult.songYearMode ? 'Year matched' : 'Artist matched';
           matchBadges.append(artistBadge);
         }
         matchBadges.hidden = matchBadges.childElementCount === 0;
@@ -1022,13 +1024,39 @@
           const response = await api.getItems(api.getCurrentUserId(), {
             Ids: [track.Id],
             Limit: 1,
-            Fields: 'Tags,ImageTags,AlbumPrimaryImageTag,AlbumId,Album,AlbumArtist,Artists,AlbumArtists,ArtistItems',
+            Fields: 'Tags,ImageTags,AlbumPrimaryImageTag,AlbumId,Album,AlbumArtist,Artists,AlbumArtists,ArtistItems,ProductionYear,PremiereDate',
           });
           const details = response?.Items?.[0];
           return details ? { ...track, ...details } : track;
         } catch (_) {
           return track;
         }
+      }
+
+      function getReleaseYear(item) {
+        const productionYear = Number(item?.ProductionYear);
+        if (Number.isInteger(productionYear) && productionYear > 0) return productionYear;
+        const premiereYear = String(item?.PremiereDate ?? '').match(/^(\d{4})/);
+        return premiereYear ? Number(premiereYear[1]) : null;
+      }
+
+      async function getAlbumReleaseYear(track) {
+        if (track?.AlbumId) {
+          try {
+            const response = await api.getItems(api.getCurrentUserId(), {
+              Ids: [track.AlbumId],
+              Limit: 1,
+              Fields: 'ProductionYear,PremiereDate',
+            });
+            const year = getReleaseYear(response?.Items?.[0]);
+            if (year) return year;
+          } catch (_) {}
+        }
+        return getReleaseYear(track);
+      }
+
+      function isArtistSelectionMode() {
+        return sourceSelect.value !== 'playlist' && sourceVariantSelect.value === 'by-artist';
       }
 
       function updateRoundCounter(isLoadingNextRound = false) {
@@ -1429,9 +1457,11 @@
           title.className = 'expected-title';
           title.textContent = roundResult.title;
           artist.className = 'expected-artist';
-          artist.textContent = roundResult.artist || 'Unknown artist';
+          artist.textContent = roundResult.songYearMode
+            ? [roundResult.artist, roundResult.album, roundResult.albumReleaseYear].filter(Boolean).join(' · ')
+            : roundResult.artist || 'Unknown artist';
           answerCell.className = 'submitted-answer';
-          if (roundResult.songMatched || roundResult.artistMatched) answerCell.classList.add('correct');
+          if (roundResult.songMatched || roundResult.artistMatched || roundResult.yearMatched) answerCell.classList.add('correct');
           answerCell.textContent = roundResult.submittedAnswers?.length
             ? roundResult.submittedAnswers.join('\n')
             : 'No answer submitted';
@@ -1748,14 +1778,24 @@
         pendingPlayback = null;
         currentTrack = track;
         round++;
+        const songYearMode = isArtistSelectionMode();
         roundResults[round - 1] = {
           title: currentTrack.Name,
           artist: getArtistLabels(currentTrack).join(', '),
+          album: currentTrack.Album ?? '',
+          albumReleaseYear: currentTrack.albumReleaseYear ?? null,
+          songYearMode,
           artworkCandidates: getArtworkCandidates(currentTrack),
           submittedAnswers: [],
           songMatched: false,
           artistMatched: false,
+          yearMatched: false,
         };
+        answerLabel.textContent = songYearMode ? 'Song title and album release year' : 'Song title and/or artist';
+        answerInput.placeholder = songYearMode ? 'Type the song title and album year' : 'Type the song title or artist';
+        answerHint.textContent = songYearMode
+          ? 'Enter the song title and the year the album was released. Guesses accumulate during the round.'
+          : 'Guesses accumulate during the round; separate entries can combine to make a match.';
         answerInput.value = '';
         stageTitle.textContent = 'Guess the song or artist';
         stageCopy.textContent = '';
@@ -1794,6 +1834,11 @@
             try {
               const track = await loadTrackDetails(selectedTrack);
               if (!sessionActive || roundSessionId !== sessionId) return;
+              if (isArtistSelectionMode()) {
+                track.albumReleaseYear = await getAlbumReleaseYear(track);
+                if (!sessionActive || roundSessionId !== sessionId) return;
+                if (!track.albumReleaseYear) throw new Error('Album release year is unavailable.');
+              }
 
               const streamUrl = api.getUrl('Audio/' + encodeURIComponent(track.Id) + '/stream', {
                 api_key: api.accessToken(),
@@ -1871,11 +1916,14 @@
         renderMatchBadges(roundResults[round - 1]);
 
         const artist = getArtistLabels(currentTrack).join(', ') || 'Unknown artist';
+        const roundResult = roundResults[round - 1];
         if (timedOut) {
           setResult('No answer submitted. The song was:', 'incorrect');
         }
         stageTitle.textContent = currentTrack.Name || 'Unknown song';
-        stageCopy.textContent = artist;
+        stageCopy.textContent = roundResult.songYearMode
+          ? [artist, roundResult.album, roundResult.albumReleaseYear].filter(Boolean).join(' · ')
+          : artist;
         showAlbumArtwork(currentTrack);
         updateRoundCounter();
       }
@@ -1932,25 +1980,32 @@
         const songMatched = phraseSimilarity(guess, currentTrack.Name) > ANSWER_SIMILARITY_THRESHOLD;
         const artists = getArtistNames(currentTrack);
         const matchedArtists = artists.filter(artist => phraseSimilarity(guess, artist) > ANSWER_SIMILARITY_THRESHOLD).length;
-        const artistMatched = artists.length > 0 && matchedArtists > artists.length / 2;
+        const artistMatched = artists.length > 0 && matchedArtists * 2 >= artists.length;
+        const yearMatched = roundResult.songYearMode
+          && guess.split(/\s+/).includes(String(roundResult.albumReleaseYear));
         const newSongPoint = songMatched && !roundResult.songMatched;
-        const newArtistPoint = artistMatched && !roundResult.artistMatched;
+        const newSecondaryPoint = roundResult.songYearMode
+          ? yearMatched && !roundResult.yearMatched
+          : artistMatched && !roundResult.artistMatched;
         roundResult.songMatched ||= songMatched;
-        roundResult.artistMatched ||= artistMatched;
+        if (roundResult.songYearMode) roundResult.yearMatched ||= yearMatched;
+        else roundResult.artistMatched ||= artistMatched;
         renderMatchBadges(roundResult);
-        const points = Number(newSongPoint) + Number(newArtistPoint);
+        const secondaryCategory = roundResult.songYearMode ? 'year' : 'artist';
+        const secondaryMatched = roundResult.songYearMode ? roundResult.yearMatched : roundResult.artistMatched;
+        const points = Number(newSongPoint) + Number(newSecondaryPoint);
         score += points;
         scoreLabel.textContent = String(score);
 
-        const matchedCategories = [roundResult.songMatched ? 'song' : '', roundResult.artistMatched ? 'artist' : ''].filter(Boolean);
+        const matchedCategories = [roundResult.songMatched ? 'song' : '', secondaryMatched ? secondaryCategory : ''].filter(Boolean);
         stageTitle.textContent = matchedCategories.length ? matchedCategories.join(' and ') + ' matched' : 'No match yet';
         setResult(points
-          ? 'Matched ' + [newSongPoint ? 'song' : '', newArtistPoint ? 'artist' : ''].filter(Boolean).join(' and ') + '. +' + points + (points === 1 ? ' point. Keep guessing.' : ' points. Keep guessing.')
+          ? 'Matched ' + [newSongPoint ? 'song' : '', newSecondaryPoint ? secondaryCategory : ''].filter(Boolean).join(' and ') + '. +' + points + (points === 1 ? ' point. Keep guessing.' : ' points. Keep guessing.')
           : matchedCategories.length
             ? 'Already earned the ' + matchedCategories.join(' and ') + ' point. Keep guessing for another match.'
             : 'No match yet. Keep trying until the timer ends.', points ? 'correct' : '');
         answerInput.value = '';
-        if (roundResult.songMatched && roundResult.artistMatched) {
+        if (roundResult.songMatched && secondaryMatched) {
           setResult('Both matched. Revealing the answer.', 'correct');
           beginRevealPhase(false, sessionId);
           return;

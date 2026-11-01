@@ -8,6 +8,14 @@
     "overview": "Adds a five-round blind test game using songs from the signed-in user's Jellyfin library.",
     "versions": [
       {
+        "version": "0.1.43.0",
+        "changelog": "- Ask for song title and album release year in selected-artist rounds.\n- Accept artist guesses matching at least half the credited artists.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/CooperGerman/JellyBlindTest/main/plugin/JellyBlindTest.zip",
+        "checksum": "d358cb030fc7d6f4db4294de76075ec3",
+        "timestamp": "2026-11-01T16:51:16Z"
+      },
+      {
         "version": "0.1.42.0",
         "changelog": "- Keep Start available while playlists load and support mobile tap-to-play restrictions.\n- Hide Playlist, Artist, and Genre filters when their strategy is inactive.",
         "targetAbi": "12.1.0.0",
