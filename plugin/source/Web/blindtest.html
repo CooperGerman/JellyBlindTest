@@ -23,7 +23,7 @@
     }
 
     #JellyBlindTestPage .blind-shell {
-      width: min(860px, calc(100% - 32px));
+      width: min(1400px, calc(100% - 32px));
       margin: 0 auto;
       padding: 38px 0 56px;
     }
@@ -62,6 +62,7 @@
 
     #JellyBlindTestPage .blind-score {
       min-width: 100px;
+      margin-top: 16px;
       padding: 10px 14px;
       border: 1px solid var(--blind-line);
       border-radius: 6px;
@@ -89,13 +90,15 @@
 
     #JellyBlindTestPage .blind-board {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 190px;
+      grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) 190px;
       gap: 24px;
       margin-top: 28px;
       align-items: start;
     }
 
     #JellyBlindTestPage .blind-main { min-width: 0; }
+
+    #JellyBlindTestPage .blind-configuration.blind-actions { min-width: 0; margin-top: 0; }
 
     #JellyBlindTestPage .blind-stage {
       position: relative;
@@ -112,6 +115,8 @@
         var(--blind-panel);
       text-align: center;
     }
+
+    #JellyBlindTestPage .blind-stage.complete { height: auto; }
 
     #JellyBlindTestPage .blind-stage-artwork {
       position: absolute;
@@ -158,7 +163,21 @@
       border: 1px solid color-mix(in srgb, var(--blind-accent) 45%, transparent);
       border-radius: 50%;
       color: var(--blind-accent);
-      font-size: 30px;
+      background: color-mix(in srgb, var(--blind-accent) 10%, transparent);
+      cursor: pointer;
+    }
+
+    #JellyBlindTestPage .blind-stage-mark svg { width: 34px; height: 34px; }
+    #JellyBlindTestPage .blind-stage-mark[hidden] { display: none; }
+    #JellyBlindTestPage .blind-stage-mark:disabled { cursor: default; opacity: .55; }
+    #JellyBlindTestPage .blind-stage-mark:focus-visible { outline: 2px solid var(--blind-accent); outline-offset: 3px; }
+    #JellyBlindTestPage .blind-visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     #JellyBlindTestPage .blind-stage h2 {
@@ -167,6 +186,12 @@
       font-size: 23px;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    #JellyBlindTestPage .blind-stage h2.complete {
+      color: var(--theme-success-color, #4caf50);
+      font-size: clamp(32px, 4vw, 48px);
+      white-space: normal;
     }
 
     #JellyBlindTestPage .blind-stage p {
@@ -178,6 +203,13 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
     }
+
+    #JellyBlindTestPage .blind-stage p.blind-reveal-note {
+      margin-bottom: 8px;
+      color: var(--blind-warm);
+      font-size: 14px;
+    }
+    #JellyBlindTestPage .blind-stage p.blind-reveal-note[hidden] { display: none; }
 
     #JellyBlindTestPage .blind-match-badges {
       display: flex;
@@ -290,7 +322,7 @@
     }
     #JellyBlindTestPage .blind-session-settings fieldset {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 12px;
       margin: 0;
       padding: 14px 0 4px;
@@ -302,6 +334,7 @@
       color: var(--blind-muted);
       font-size: 13px;
     }
+    #JellyBlindTestPage .blind-session-settings label[hidden] { display: none; }
     #JellyBlindTestPage .blind-session-settings input {
       width: 100%;
       min-height: 42px;
@@ -326,14 +359,16 @@
     }
     #JellyBlindTestPage .blind-source-field {
       display: grid;
-      min-width: min(190px, 100%);
+      width: 100%;
+      min-width: 0;
       gap: 5px;
       color: var(--blind-muted);
       font-size: 12px;
     }
     #JellyBlindTestPage .blind-source-field[hidden] { display: none; }
     #JellyBlindTestPage .blind-source-select {
-      min-width: min(280px, 100%);
+      width: 100%;
+      min-width: 0;
       min-height: 44px;
       padding: 9px 34px 9px 12px;
       border: 1px solid var(--blind-line);
@@ -342,8 +377,13 @@
       background: var(--blind-bg);
       font: inherit;
     }
+    #JellyBlindTestPage .blind-source-select option {
+      color: var(--jf-palette-text-primary, CanvasText);
+      background: var(--jf-palette-background-paper, Canvas);
+    }
     #JellyBlindTestPage .blind-source-field input {
-      min-width: 180px;
+      width: 100%;
+      min-width: 0;
       min-height: 44px;
       padding: 9px 12px;
       border: 1px solid var(--blind-line);
@@ -411,6 +451,8 @@
       font-size: 13px;
     }
     #JellyBlindTestPage .blind-source-warning[hidden] { display: none; }
+    #JellyBlindTestPage .blind-pool-warning { margin: 0; color: var(--blind-warm); font-size: 13px; }
+    #JellyBlindTestPage .blind-pool-warning[hidden] { display: none; }
 
     #JellyBlindTestPage .blind-button {
       display: inline-flex;
@@ -533,15 +575,34 @@
     #JellyBlindTestPage .blind-results .submitted-answer { white-space: pre-wrap; }
     #JellyBlindTestPage .blind-results .submitted-answer.correct { color: var(--theme-success-color, #4caf50); font-weight: 650; }
 
+    #JellyBlindTestPage .blind-social {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 24px;
+      margin-top: 34px;
+    }
+    #JellyBlindTestPage .blind-social section { min-width: 0; padding: 18px; background: var(--blind-panel); }
+    #JellyBlindTestPage .blind-social h2 { margin: 0 0 12px; font-size: 20px; }
+    #JellyBlindTestPage .blind-social ul { margin: 0; padding-left: 20px; }
+    #JellyBlindTestPage .blind-social li { margin: 10px 0; }
+    #JellyBlindTestPage .blind-social p { color: var(--blind-muted); }
+    #JellyBlindTestPage .blind-challenge-scores { color: var(--blind-muted); font-size: 13px; }
+    #JellyBlindTestPage .blind-challenge-play { margin-top: 8px; }
+    #JellyBlindTestPage .blind-stage-content .blind-completion-actions { margin-top: 14px; }
+    #JellyBlindTestPage .blind-completion-actions[hidden] { display: none; }
+
+    @media (max-width: 900px) {
+      #JellyBlindTestPage .blind-board { grid-template-columns: minmax(0, 1fr); }
+      #JellyBlindTestPage .blind-configuration { order: -2; }
+      #JellyBlindTestPage .blind-rail { order: -1; }
+    }
+
     @media (max-width: 640px) {
       #JellyBlindTestPage .blind-shell { padding-top: 24px; }
       #JellyBlindTestPage .blind-heading { align-items: start; }
-      #JellyBlindTestPage .blind-board { grid-template-columns: 1fr; }
-      #JellyBlindTestPage .blind-rail { order: -1; }
       #JellyBlindTestPage .blind-stage { min-height: 220px; padding: 24px 16px; }
       #JellyBlindTestPage .blind-answer-row { flex-direction: column; }
       #JellyBlindTestPage .blind-source-select { flex: 1 1 100%; }
-      #JellyBlindTestPage .blind-session-settings fieldset { grid-template-columns: 1fr; }
     }
   </style>
   <div data-role="content">
@@ -554,43 +615,11 @@
       </div>
       <div class="blind-heading-actions">
         <a class="blind-settings-link" id="settings-link" href="#/configurationpage?name=JellyBlindTestSettings" hidden>Settings</a>
-        <div class="blind-score" aria-live="polite">Score <span id="score">0</span>/<span id="score-total">10</span></div>
       </div>
     </header>
 
     <div class="blind-board">
-      <section class="blind-main" aria-label="Blind test game">
-        <div class="blind-stage" aria-live="polite">
-          <div class="blind-volume-control" id="volume-control">
-            <button class="blind-volume-toggle" id="volume-toggle" type="button" aria-label="Show volume slider" aria-controls="volume-panel" aria-expanded="false" title="Show volume slider">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 10v4h4l5 4V6l-5 4H4Z"></path>
-                <path d="M17 9a5 5 0 0 1 0 6"></path>
-                <path d="M19 6a9 9 0 0 1 0 12"></path>
-              </svg>
-            </button>
-            <div class="blind-volume-panel" id="volume-panel" hidden>
-              <input id="music-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume" aria-orientation="vertical">
-              <output id="music-volume-value" for="music-volume">100%</output>
-            </div>
-          </div>
-          <div class="blind-stage-artwork" id="artwork-container" hidden>
-            <img id="album-art" alt="Album artwork">
-          </div>
-          <div class="blind-stage-content">
-            <div class="blind-stage-mark" aria-hidden="true">♪</div>
-            <h2 id="stage-title">Ready when you are</h2>
-            <p id="stage-copy">Five random songs. Enter the title and/or artist while each song plays.</p>
-            <div class="blind-match-badges" id="match-badges" aria-live="polite" hidden></div>
-            <div class="blind-countdown" id="countdown" aria-live="off" hidden>
-              <span id="countdown-label">Music</span>
-              <strong id="countdown-value">5</strong>
-              <span>sec</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="blind-actions">
+      <section class="blind-configuration blind-actions" aria-label="Game configuration">
           <fieldset class="blind-source-config" id="source-config">
             <label class="blind-source-field" for="source-select">Mode
               <select class="blind-source-select" id="source-select" aria-label="Choose a mode">
@@ -643,12 +672,12 @@
               <p class="blind-decade-note" id="decade-note">Each selected decade adds the configured rounds to the session. Decades play oldest first.</p>
             </div>
           </fieldset>
-          <button class="blind-button primary" id="start-button" type="button">Start test</button>
           <p class="blind-source-warning" id="source-warning" role="status" hidden></p>
+          <p class="blind-pool-warning" id="pool-warning" role="status" hidden></p>
           <details class="blind-session-settings">
             <summary>Session settings (not saved)</summary>
             <fieldset id="session-settings-fields">
-              <label id="session-rounds-label" for="session-round-count">Rounds
+              <label for="session-round-count"><span id="session-rounds-label">Rounds</span>
                 <input id="session-round-count" type="number" min="1" max="20" step="1" value="5">
               </label>
               <label for="session-guessing-seconds">Guessing time (seconds)
@@ -662,6 +691,45 @@
               </label>
             </fieldset>
           </details>
+      </section>
+
+      <section class="blind-main" aria-label="Blind test game">
+        <div class="blind-stage" aria-live="polite">
+          <div class="blind-volume-control" id="volume-control">
+            <button class="blind-volume-toggle" id="volume-toggle" type="button" aria-label="Show volume slider" aria-controls="volume-panel" aria-expanded="false" title="Show volume slider">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10v4h4l5 4V6l-5 4H4Z"></path>
+                <path d="M17 9a5 5 0 0 1 0 6"></path>
+                <path d="M19 6a9 9 0 0 1 0 12"></path>
+              </svg>
+            </button>
+            <div class="blind-volume-panel" id="volume-panel" hidden>
+              <input id="music-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume" aria-orientation="vertical">
+              <output id="music-volume-value" for="music-volume">100%</output>
+            </div>
+          </div>
+          <div class="blind-stage-artwork" id="artwork-container" hidden>
+            <img id="album-art" alt="Album artwork">
+          </div>
+          <div class="blind-stage-content">
+            <button class="blind-stage-mark" id="start-button" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3.5v17l13-8.5z"></path></svg>
+              <span class="blind-visually-hidden" id="start-button-label">Start test</span>
+            </button>
+            <p class="blind-reveal-note" id="reveal-note" hidden>No answer submitted. The song was:</p>
+            <h2 id="stage-title">Ready when you are</h2>
+            <p id="stage-copy">Five random songs. Enter the title and/or artist while each song plays.</p>
+            <div class="blind-completion-actions" id="completion-actions" hidden>
+              <button class="blind-button" id="challenge-friends" type="button" disabled>Challenge your friends</button>
+              <button class="blind-button" id="retry-save" type="button" hidden>Retry saving score</button>
+            </div>
+            <div class="blind-match-badges" id="match-badges" aria-live="polite" hidden></div>
+            <div class="blind-countdown" id="countdown" aria-live="off" hidden>
+              <span id="countdown-label">Music</span>
+              <strong id="countdown-value">5</strong>
+              <span>sec</span>
+            </div>
+          </div>
         </div>
 
         <form class="blind-answer" id="answer-form">
@@ -680,6 +748,7 @@
       <aside class="blind-rail" aria-label="Game progress">
         <h2 id="round-heading">Round 1 of 5</h2>
         <p class="blind-round-status" id="round-status">Ready to start</p>
+        <div class="blind-score" aria-live="polite">Score <span id="score">0</span>/<span id="score-total">10</span></div>
       </aside>
     </div>
 
@@ -694,6 +763,19 @@
         </table>
       </div>
     </section>
+    <div class="blind-social">
+      <section aria-labelledby="leaderboard-heading">
+        <h2 id="leaderboard-heading">Leaderboard</h2>
+        <p>Ranked by completed games.</p>
+        <ol id="leaderboard-list"></ol>
+        <p id="leaderboard-status" role="status">Loading leaderboard…</p>
+      </section>
+      <section aria-labelledby="challenges-heading">
+        <h2 id="challenges-heading">Friend challenges</h2>
+        <ul id="challenge-list"></ul>
+        <p id="challenges-status" role="status">Loading challenges…</p>
+      </section>
+    </div>
   </main>
   </div>
 
@@ -730,13 +812,13 @@
       const ANSWER_SIMILARITY_THRESHOLD = 0.8;
       const MAX_ANSWER_HISTORY = 50;
       const CROSSFADE_MILLISECONDS = 1500;
-      const MAX_PICK_ATTEMPTS = 12;
       const MAX_PLAYBACK_ATTEMPTS = 5;
       const MAX_POPULAR_ARTIST_PICK_ATTEMPTS = 40;
       const STUB_TAG = 'mdiscover-stub';
       const api = window.ApiClient ?? (window.parent !== window ? window.parent.ApiClient : null);
       const audioPlayers = [document.getElementById('audio'), document.getElementById('audio-next')];
       const startButton = document.getElementById('start-button');
+      const startButtonLabel = document.getElementById('start-button-label');
       const musicVolumeInput = document.getElementById('music-volume');
       const musicVolumeValue = document.getElementById('music-volume-value');
       const volumeControl = document.getElementById('volume-control');
@@ -748,7 +830,9 @@
       const answerHint = document.getElementById('answer-hint');
       const submitButton = document.getElementById('submit-button');
       const stageTitle = document.getElementById('stage-title');
+      const stage = stageTitle.closest('.blind-stage');
       const stageCopy = document.getElementById('stage-copy');
+      const revealNote = document.getElementById('reveal-note');
       const result = document.getElementById('result');
       const scoreLabel = document.getElementById('score');
       const roundHeading = document.getElementById('round-heading');
@@ -773,6 +857,7 @@
       const addDecadeButton = document.getElementById('add-decade-button');
       const selectedDecadesList = document.getElementById('selected-decades');
       const sourceWarning = document.getElementById('source-warning');
+      const poolWarning = document.getElementById('pool-warning');
       const sessionSettingsFields = document.getElementById('session-settings-fields');
       const sessionRoundsInput = document.getElementById('session-round-count');
       const sessionRoundsLabel = document.getElementById('session-rounds-label');
@@ -788,6 +873,13 @@
       const albumArt = document.getElementById('album-art');
       const matchBadges = document.getElementById('match-badges');
       const roundStatus = document.getElementById('round-status');
+      const completionActions = document.getElementById('completion-actions');
+      const challengeFriendsButton = document.getElementById('challenge-friends');
+      const retrySaveButton = document.getElementById('retry-save');
+      const leaderboardList = document.getElementById('leaderboard-list');
+      const leaderboardStatus = document.getElementById('leaderboard-status');
+      const challengeList = document.getElementById('challenge-list');
+      const challengesStatus = document.getElementById('challenges-status');
 
       if (settingsLink && window.parent !== window) {
         settingsLink.href = window.parent.location.pathname + '#/configurationpage?name=JellyBlindTestSettings';
@@ -806,10 +898,9 @@
       let selectedGenres = [];
       let selectedDecades = [];
       let roundsPerDecade = DEFAULT_ROUNDS;
-      const decadeTrackCounts = new Map();
       let catalogSearchTimers = { Artists: 0, Genres: 0 };
       let catalogSearchRequests = { Artists: 0, Genres: 0 };
-      let libraryArtistCount = null;
+      const libraryPools = new Map();
       let popularGenreMatches = null;
       let popularGenreMatchesKey = '';
       const popularDecadeMatches = new Map();
@@ -822,6 +913,9 @@
       let pendingPlayback = null;
       let sessionActive = false;
       let sessionId = 0;
+      let activeChallenge = null;
+      let currentGameId = null;
+      let completedGame = null;
       let countdownInterval = 0;
       let revealFadeTimeout = 0;
       let crossfadeInterval = 0;
@@ -831,6 +925,8 @@
       let activeDecadeKey = '';
       let popularTracks = null;
       const usedIds = new Set();
+      const seenIds = new Set();
+      let seenHistoryKey = '';
       const usedPopularArtists = new Set();
       const usedExpertArtists = new Set();
       const answerHistory = [];
@@ -839,6 +935,126 @@
       const roundResults = [];
       const resultsSummary = document.getElementById('results-summary');
       const resultsBody = document.getElementById('results-body');
+
+      async function gameApi(path, body) {
+        try {
+          return await api.ajax({
+            type: body === undefined ? 'GET' : 'POST',
+            url: api.getUrl('jellyblindtest/' + path),
+            dataType: 'json',
+            ...(body === undefined ? {} : { contentType: 'application/json', data: JSON.stringify(body) }),
+          });
+        } catch (error) {
+          if (error?.status === 403) throw new Error('You do not have permission to access this game or its songs.');
+          if (error?.status) throw new Error('Jellyfin returned HTTP ' + error.status + '.');
+          throw new Error('Could not reach Jellyfin.', { cause: error });
+        }
+      }
+
+      function newGameId() {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+        return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16)
+          + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+      }
+
+      async function refreshLeaderboard() {
+        try {
+          const entries = await gameApi('leaderboard');
+          leaderboardList.replaceChildren(...entries.map(entry => {
+            const item = document.createElement('li');
+            item.textContent = entry.name + ' — ' + entry.games + ' game' + (entry.games === 1 ? '' : 's');
+            return item;
+          }));
+          leaderboardStatus.textContent = entries.length ? '' : 'No completed games yet.';
+          leaderboardStatus.hidden = entries.length > 0;
+        } catch (error) {
+          leaderboardStatus.hidden = false;
+          leaderboardStatus.textContent = 'Could not load leaderboard: ' + error.message;
+        }
+      }
+
+      async function refreshChallenges() {
+        try {
+          const challenges = await gameApi('challenges');
+          challengeList.replaceChildren(...challenges.map(challenge => {
+            const item = document.createElement('li');
+            const description = document.createElement('div');
+            description.textContent = challenge.creator + ' — ' + challenge.creatorScore + '/'
+              + challenge.rounds * 2 + ' points (' + challenge.rounds + ' rounds)';
+            const scores = document.createElement('div');
+            scores.className = 'blind-challenge-scores';
+            scores.textContent = 'Best scores: ' + challenge.scores.map(entry => entry.name + ' ' + entry.score).join(', ');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'blind-button blind-challenge-play';
+            button.textContent = 'Play challenge';
+            button.setAttribute('aria-label', 'Play challenge by ' + challenge.creator);
+            button.disabled = sessionActive;
+            button.addEventListener('click', async () => {
+              button.disabled = true;
+              try {
+                const details = await gameApi('challenges/' + encodeURIComponent(challenge.id));
+                if (sessionActive) throw new Error('Finish the current game first.');
+                beginGame(details);
+              } catch (error) {
+                setResult('Could not start challenge: ' + error.message, 'error');
+              } finally {
+                button.disabled = sessionActive;
+              }
+            });
+            item.append(description, scores, button);
+            return item;
+          }));
+          challengesStatus.textContent = challenges.length ? '' : 'No challenges yet.';
+          challengesStatus.hidden = challenges.length > 0;
+        } catch (error) {
+          challengesStatus.hidden = false;
+          challengesStatus.textContent = 'Could not load challenges: ' + error.message;
+        }
+      }
+
+      async function saveCompletedGame(game) {
+        retrySaveButton.hidden = true;
+        try {
+          const { saved, ...payload } = game;
+          await gameApi('games', payload);
+          game.saved = true;
+          if (completedGame === game) {
+            challengeFriendsButton.disabled = false;
+            setResult('');
+          }
+          refreshLeaderboard();
+          refreshChallenges();
+        } catch (error) {
+          if (completedGame === game) {
+            retrySaveButton.hidden = false;
+            setResult('Could not save your score: ' + error.message + ' Retry before starting another game.', 'error');
+          }
+        } finally {
+          if (completedGame === game) startButton.disabled = false;
+        }
+      }
+
+      challengeFriendsButton.addEventListener('click', async () => {
+        if (!completedGame?.saved) return;
+        challengeFriendsButton.disabled = true;
+        try {
+          await gameApi('games/' + encodeURIComponent(completedGame.id) + '/challenge', {});
+          challengeFriendsButton.textContent = 'Challenge shared';
+          await refreshChallenges();
+        } catch (error) {
+          challengeFriendsButton.disabled = false;
+          setResult('Could not share challenge: ' + error.message, 'error');
+        }
+      });
+      retrySaveButton.addEventListener('click', () => {
+        if (!completedGame) return;
+        startButton.disabled = true;
+        saveCompletedGame(completedGame);
+      });
 
       function isGamePageVisible() {
         const gamePage = document.getElementById('JellyBlindTestPage');
@@ -855,6 +1071,7 @@
         if (!sessionActive) return;
         sessionActive = false;
         sessionId++;
+        activeChallenge = null;
         pendingPlayback = null;
         requestInProgress = false;
         stopAudio();
@@ -870,14 +1087,18 @@
         artworkContainer.hidden = true;
         albumArt.removeAttribute('src');
         startButton.hidden = false;
-        startButton.textContent = 'Start test';
+        startButton.disabled = false;
+        startButtonLabel.textContent = 'Start test';
         sourceConfig.disabled = false;
         sessionSettingsFields.disabled = false;
         stageTitle.textContent = 'Session aborted';
+        stage.classList.remove('complete');
+        revealNote.hidden = true;
         stageCopy.textContent = 'The session stopped when you left Blind Test.';
         answerInput.value = '';
         answerInput.placeholder = 'Type a guess or start a test';
         setResult('');
+        refreshChallenges();
       }
 
       let gamePageWasVisible = false;
@@ -949,6 +1170,51 @@
 
       function normalizeItemId(value) {
         return String(value ?? '').replaceAll('-', '').toLowerCase();
+      }
+
+      function ensureSeenHistory() {
+        const key = 'JellyBlindTest:seen:' + api.getUrl('jellyblindtest/page') + ':' + api.getCurrentUserId();
+        if (key === seenHistoryKey) return;
+        seenIds.clear();
+        seenHistoryKey = key;
+        try {
+          const stored = JSON.parse(sessionStorage.getItem(key) ?? '[]');
+          if (!Array.isArray(stored)) throw new Error('Invalid song history.');
+          stored.filter(value => typeof value === 'string').forEach(value => seenIds.add(normalizeItemId(value)));
+        } catch (error) {
+          console.error('Could not read Blind Test song history.', error);
+          setResult('Song history could not be loaded for this tab.', 'error');
+        }
+      }
+
+      function rememberSelectedTrack(itemId) {
+        ensureSeenHistory();
+        const id = normalizeItemId(itemId);
+        usedIds.add(id);
+        seenIds.add(id);
+        try {
+          sessionStorage.setItem(seenHistoryKey, JSON.stringify([...seenIds]));
+        } catch (error) {
+          console.error('Could not save Blind Test song history.', error);
+          setResult('Song history could not be saved for this tab.', 'error');
+        }
+      }
+
+      function preferUnplayedTracks(tracks, roundsNeeded = totalRounds - round) {
+        ensureSeenHistory();
+        const unique = [...new Map(tracks.map(track => [
+          normalizeItemId(track.Id ?? track.itemId ?? track.ItemId),
+          track,
+        ]).filter(([id]) => id)).values()];
+        const unseen = unique.filter(track => !seenIds.has(normalizeItemId(track.Id ?? track.itemId ?? track.ItemId)));
+        if (unseen.length < roundsNeeded) {
+          poolWarning.hidden = false;
+          poolWarning.textContent = 'Only ' + unseen.length + ' unplayed song'
+            + (unseen.length === 1 ? '' : 's') + ' remain for this selection; songs may repeat.';
+        }
+        if (unseen.length) return unseen;
+        const unusedThisGame = unique.filter(track => !usedIds.has(normalizeItemId(track.Id ?? track.itemId ?? track.ItemId)));
+        return unusedThisGame.length ? unusedThisGame : unique;
       }
 
       function compareVersions(left, right) {
@@ -1110,6 +1376,7 @@
       }
 
       function isArtistSelectionMode() {
+        if (activeChallenge) return activeChallenge.songYearMode;
         return sourceSelect.value !== 'playlist' && sourceVariantSelect.value === 'by-artist';
       }
 
@@ -1124,7 +1391,7 @@
       }
 
       function updateRoundCounter(isLoadingNextRound = false) {
-        const displayedTotal = sessionActive ? totalRounds : getPlannedRoundCount();
+        const displayedTotal = sessionActive || !resultsSummary.hidden ? totalRounds : getPlannedRoundCount();
         const displayedRound = Math.max(1, Math.min(displayedTotal, round + Number(isLoadingNextRound)));
         roundHeading.textContent = 'Round ' + displayedRound + ' of ' + displayedTotal;
         roundStatus.textContent = sessionActive
@@ -1536,17 +1803,37 @@
         renderResults();
         stopAudio();
         currentTrack = null;
-        stageTitle.textContent = 'Set complete';
+        stageTitle.textContent = 'Quiz complete!';
+        stageTitle.classList.add('complete');
+        stage.classList.add('complete');
+        revealNote.hidden = true;
+        renderMatchBadges(null);
         stageCopy.textContent = 'You scored ' + score + ' out of ' + totalRounds * 2 + ' points. Ready for another set?';
         artworkContainer.hidden = true;
         albumArt.removeAttribute('src');
         countdown.hidden = true;
         startButton.hidden = false;
-        startButton.textContent = 'Play again';
+        startButton.disabled = true;
+        startButtonLabel.textContent = 'Play again';
+        completionActions.hidden = false;
+        challengeFriendsButton.disabled = true;
+        retrySaveButton.hidden = true;
         updateRoundCounter();
         setResult('');
         sourceConfig.disabled = false;
         sessionSettingsFields.disabled = false;
+        completedGame = {
+          id: currentGameId,
+          trackIds: roundResults.map(result => result.trackId),
+          score,
+          guessingSeconds,
+          revealSeconds,
+          songYearMode: isArtistSelectionMode(),
+          challengeId: activeChallenge?.challengeId ?? null,
+          saved: false,
+        };
+        refreshChallenges();
+        saveCompletedGame(completedGame);
         answerInput.focus();
       }
 
@@ -1644,14 +1931,11 @@
         if (totalCount < 1) {
           throw new Error('No globally ranked songs are cached. Run Music Discovery\'s Deezer popularity scan first.');
         }
-        if (usedIds.size >= totalCount) {
-          usedIds.clear();
-          usedPopularArtists.clear();
-        }
+        const availableTracks = preferUnplayedTracks(popularTracks);
 
         for (let attempt = 0; attempt < MAX_POPULAR_ARTIST_PICK_ATTEMPTS; attempt++) {
           const groups = new Map();
-          popularTracks.forEach(track => {
+          availableTracks.forEach(track => {
             const artist = (track.artists ?? track.Artists ?? [])[0];
             const key = normalizeAnswer(artist);
             if (!key || usedPopularArtists.has(key)) return;
@@ -1668,7 +1952,7 @@
           const artists = [...groups.values()];
           const artistGroup = artists[Math.floor(Math.random() * artists.length)];
           usedPopularArtists.add(artistGroup.key);
-          const candidates = artistGroup.tracks.filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
+          const candidates = artistGroup.tracks;
           if (candidates.length === 0) continue;
 
           const selected = chooseWeightedTrack(candidates);
@@ -1677,7 +1961,7 @@
           try {
             const item = await api.getItem(userId, itemId);
             if (!item?.Id) continue;
-            usedIds.add(normalizeItemId(item.Id));
+            rememberSelectedTrack(item.Id);
             return item;
           } catch (_) {
             continue;
@@ -1694,9 +1978,7 @@
         if (totalCount < 1) {
           throw new Error('No globally ranked songs are cached. Run Music Discovery\'s Deezer popularity scan first.');
         }
-        if (usedIds.size >= totalCount) usedIds.clear();
-
-        const candidates = popularTracks.filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
+        const candidates = preferUnplayedTracks(popularTracks);
         while (candidates.length) {
           const selected = chooseWeightedTrack(candidates);
           candidates.splice(candidates.indexOf(selected), 1);
@@ -1704,7 +1986,7 @@
           try {
             const item = await api.getItem(userId, itemId);
             if (!item?.Id) continue;
-            usedIds.add(normalizeItemId(item.Id));
+            rememberSelectedTrack(item.Id);
             return item;
           } catch (_) {}
         }
@@ -1721,8 +2003,7 @@
           }),
           dataType: 'json',
         });
-        const candidates = [...(response?.tracks ?? response?.Tracks ?? [])]
-          .filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
+        const candidates = preferUnplayedTracks(response?.tracks ?? response?.Tracks ?? []);
         while (candidates.length) {
           const selected = chooseWeightedTrack(candidates);
           candidates.splice(candidates.indexOf(selected), 1);
@@ -1730,7 +2011,7 @@
           try {
             const item = await api.getItem(userId, itemId);
             if (!item?.Id) continue;
-            usedIds.add(normalizeItemId(item.Id));
+            rememberSelectedTrack(item.Id);
             return item;
           } catch (_) {}
         }
@@ -1759,7 +2040,7 @@
           popularGenreMatchesKey = cacheKey;
         }
 
-        const candidates = popularGenreMatches.filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
+        const candidates = preferUnplayedTracks(popularGenreMatches);
         while (candidates.length) {
           const selected = chooseWeightedTrack(candidates);
           candidates.splice(candidates.indexOf(selected), 1);
@@ -1767,7 +2048,7 @@
           try {
             const item = await api.getItem(userId, itemId);
             if (!item?.Id) continue;
-            usedIds.add(normalizeItemId(item.Id));
+            rememberSelectedTrack(item.Id);
             return item;
           } catch (_) {}
         }
@@ -1782,10 +2063,7 @@
 
         const decadeKey = String(decade.startYear);
         const activeKey = 'popular:' + decadeKey;
-        if (activeDecadeKey !== activeKey) {
-          activeDecadeKey = activeKey;
-          usedIds.clear();
-        }
+        if (activeDecadeKey !== activeKey) activeDecadeKey = activeKey;
 
         if (!popularDecadeMatches.has(decadeKey)) {
           const rankedIds = popularTracks.map(track => track.itemId ?? track.ItemId).filter(Boolean);
@@ -1810,11 +2088,7 @@
 
         const decadeTracks = popularDecadeMatches.get(decadeKey);
         if (!decadeTracks.length) throw new Error('No ranked songs were found for ' + decade.label + '.');
-        let candidates = decadeTracks.filter(track => !usedIds.has(normalizeItemId(track.itemId ?? track.ItemId)));
-        if (candidates.length === 0) {
-          usedIds.clear();
-          candidates = decadeTracks;
-        }
+        const candidates = preferUnplayedTracks(decadeTracks, roundsPerDecade - (round % roundsPerDecade));
 
         while (candidates.length) {
           const selected = chooseWeightedTrack(candidates);
@@ -1823,54 +2097,21 @@
           try {
             const item = await api.getItem(userId, itemId);
             if (!item?.Id) continue;
-            usedIds.add(normalizeItemId(item.Id));
+            rememberSelectedTrack(item.Id);
             return item;
           } catch (_) {}
         }
         throw new Error('No playable ranked songs were found for ' + decade.label + '.');
       }
 
-      async function chooseLibraryArtist(userId) {
-        if (libraryArtistCount === null) {
-          const response = await api.ajax({
-            type: 'GET',
-            url: api.getUrl('Artists', {
-              userId,
-              Limit: 1,
-              EnableTotalRecordCount: true,
-              Recursive: true,
-            }),
-            dataType: 'json',
-          });
-          libraryArtistCount = Number(response?.TotalRecordCount ?? 0);
-        }
-        if (libraryArtistCount < 1) throw new Error('No artists are available in this library.');
-        if (usedExpertArtists.size >= libraryArtistCount) usedExpertArtists.clear();
-
-        for (let attempt = 0; attempt < MAX_POPULAR_ARTIST_PICK_ATTEMPTS; attempt++) {
-          const response = await api.ajax({
-            type: 'GET',
-            url: api.getUrl('Artists', {
-              userId,
-              StartIndex: Math.floor(Math.random() * libraryArtistCount),
-              Limit: 1,
-              Recursive: true,
-              SortBy: 'SortName',
-            }),
-            dataType: 'json',
-          });
-          const artist = response?.Items?.[0];
-          if (!artist?.Id || usedExpertArtists.has(artist.Id)) continue;
-          usedExpertArtists.add(artist.Id);
-          totalCount = null;
-          return artist;
-        }
-        usedExpertArtists.clear();
-        throw new Error('Could not find another artist in this library.');
-      }
-
       async function chooseRandomTrack() {
         const userId = api.getCurrentUserId();
+        if (activeChallenge) {
+          const item = await api.getItem(userId, activeChallenge.trackIds[round]);
+          if (!item?.Id) throw new Error('This challenge song is unavailable to your user.');
+          rememberSelectedTrack(item.Id);
+          return item;
+        }
         const mode = sourceSelect.value;
         const variant = sourceVariantSelect.value;
         if (mode === 'popular') {
@@ -1884,10 +2125,7 @@
         let selectionFilters = {};
         let decadeCacheKey = '';
         if (mode === 'expert') {
-          if (variant === 'artist') {
-            const artist = await chooseLibraryArtist(userId);
-            selectionFilters = { ArtistIds: [artist.Id] };
-          } else if (variant === 'by-artist') {
+          if (variant === 'by-artist') {
             selectionFilters = { ArtistIds: [selectedArtist.Id] };
           } else if (variant === 'by-genre') {
             selectionFilters = { Genres: selectedGenres.map(genre => genre.Name) };
@@ -1896,11 +2134,7 @@
             const decade = selectedDecades[decadeIndex];
             if (!decade) throw new Error('No decade is selected for this round.');
             decadeCacheKey = String(decade.startYear);
-            if (activeDecadeKey !== decadeCacheKey) {
-              activeDecadeKey = decadeCacheKey;
-              usedIds.clear();
-            }
-            totalCount = decadeTrackCounts.get(decadeCacheKey) ?? null;
+            if (activeDecadeKey !== decadeCacheKey) activeDecadeKey = decadeCacheKey;
             selectionFilters = {
               Years: Array.from({ length: 10 }, (_, index) => decade.startYear + index),
             };
@@ -1909,16 +2143,18 @@
         const baseQuery = {
           IncludeItemTypes: 'Audio',
           Recursive: true,
-          Limit: 1,
+          Limit: 200,
+          SortBy: 'SortName',
+          SortOrder: 'Ascending',
           Fields: 'Tags,ImageTags,AlbumPrimaryImageTag,AlbumId,Album,AlbumArtist,Artists,AlbumArtists,ArtistItems,Genres',
         };
 
-        async function getAudioItems(startIndex, enableTotalRecordCount) {
+        async function getAudioItems(startIndex) {
           const query = {
             ...baseQuery,
             ...selectionFilters,
-            EnableTotalRecordCount: enableTotalRecordCount,
-            ...(startIndex === null ? {} : { StartIndex: startIndex }),
+            EnableTotalRecordCount: true,
+            StartIndex: startIndex,
           };
           if (mode === 'expert') return api.getItems(userId, query);
 
@@ -1926,37 +2162,67 @@
             type: 'GET',
             url: api.getUrl('Playlists/' + encodeURIComponent(playlistSelect.value) + '/Items', {
               userId,
-              StartIndex: startIndex ?? 0,
-              Limit: 1,
-              EnableTotalRecordCount: enableTotalRecordCount,
+              StartIndex: startIndex,
+              Limit: baseQuery.Limit,
+              EnableTotalRecordCount: true,
               Fields: baseQuery.Fields,
             }),
             dataType: 'json',
           });
         }
 
-        if (totalCount === null) {
-          const countResponse = await getAudioItems(null, true);
-          totalCount = Number(countResponse?.TotalRecordCount ?? 0);
-          if (decadeCacheKey) decadeTrackCounts.set(decadeCacheKey, totalCount);
+        const poolKey = JSON.stringify([userId, mode, playlistSelect.value, selectionFilters]);
+        let tracks = libraryPools.get(poolKey);
+        if (!tracks) {
+          tracks = [];
+          let startIndex = 0;
+          let count;
+          do {
+            const response = await getAudioItems(startIndex);
+            const items = response?.Items;
+            count = Number(response?.TotalRecordCount);
+            if (!Array.isArray(items) || !Number.isFinite(count)) throw new Error('Could not count the matching songs.');
+            tracks.push(...items.filter(item => item?.Id && !(item.Tags ?? []).includes(STUB_TAG)
+              && (!item.MediaType || item.MediaType === 'Audio')));
+            if (!items.length && startIndex < count) throw new Error('Could not load all matching songs.');
+            startIndex += items.length;
+          } while (startIndex < count);
+          libraryPools.set(poolKey, tracks);
         }
 
-        if (totalCount < 1) throw new Error(mode === 'playlist'
+        if (mode === 'expert' && variant === 'artist') {
+          tracks = tracks.filter(track => getArtistLabels(track).length > 0);
+        }
+        if (!tracks.length) throw new Error(mode === 'playlist'
           ? 'The selected playlist has no available songs.'
           : 'No songs are available for this selection.');
-        if (usedIds.size >= totalCount) usedIds.clear();
 
-        for (let attempt = 0; attempt < MAX_PICK_ATTEMPTS; attempt++) {
-          const startIndex = Math.floor(Math.random() * totalCount);
-          const response = await getAudioItems(startIndex, false);
-          const item = response?.Items?.[0];
-          if (!item?.Id || usedIds.has(normalizeItemId(item.Id))) continue;
-          if ((item.Tags ?? []).includes(STUB_TAG)) continue;
-          usedIds.add(normalizeItemId(item.Id));
-          return item;
+        const remaining = decadeCacheKey ? roundsPerDecade - (round % roundsPerDecade) : totalRounds - round;
+        let candidates = preferUnplayedTracks(tracks, remaining);
+        if (mode === 'expert' && variant === 'artist') {
+          const artists = new Map();
+          candidates.forEach(track => {
+            getArtistLabels(track).forEach(name => {
+              const key = normalizeAnswer(name);
+              if (!key) return;
+              if (!artists.has(key)) artists.set(key, []);
+              artists.get(key).push(track);
+            });
+          });
+          if (!artists.size) throw new Error('No artists are available in this library.');
+          let availableArtists = [...artists.keys()].filter(key => !usedExpertArtists.has(key));
+          if (!availableArtists.length) {
+            usedExpertArtists.clear();
+            availableArtists = [...artists.keys()];
+          }
+          const artist = availableArtists[Math.floor(Math.random() * availableArtists.length)];
+          usedExpertArtists.add(artist);
+          candidates = artists.get(artist);
         }
 
-        throw new Error('Could not find another unused song. Try starting a new set.');
+        const item = candidates[Math.floor(Math.random() * candidates.length)];
+        rememberSelectedTrack(item.Id);
+        return item;
       }
 
       function startRoundPlayback(track, incomingAudio, roundSessionId) {
@@ -1969,6 +2235,7 @@
         round++;
         const songYearMode = isArtistSelectionMode();
         roundResults[round - 1] = {
+          trackId: currentTrack.Id,
           title: currentTrack.Name,
           artist: getArtistLabels(currentTrack).join(', '),
           album: currentTrack.Album ?? '',
@@ -1991,6 +2258,7 @@
         setResult('');
         updateRoundCounter();
         startButton.hidden = true;
+        startButton.disabled = false;
         crossfadeTo(incomingAudio);
         answerInput.focus();
         startCountdown('Guessing', guessingSeconds, () => beginRevealPhase(!submitted, roundSessionId));
@@ -2009,6 +2277,9 @@
         albumArt.removeAttribute('src');
         renderMatchBadges(null);
         setResult('Finding a random song…');
+        stage.classList.remove('complete');
+        stageTitle.classList.remove('complete');
+        revealNote.hidden = true;
         stageTitle.textContent = 'Picking a song';
         stageCopy.textContent = 'One moment.';
         updateRoundCounter(true);
@@ -2056,7 +2327,7 @@
                 stageCopy.textContent = 'Tap below to allow audio on this device.';
                 startButton.hidden = false;
                 startButton.disabled = false;
-                startButton.textContent = 'Tap to play';
+                startButtonLabel.textContent = 'Tap to play';
                 setResult('');
                 return;
               }
@@ -2089,8 +2360,9 @@
           stageTitle.textContent = 'Could not start this round';
           stageCopy.textContent = error?.message ?? 'The song library could not be read.';
           startButton.hidden = false;
-          startButton.textContent = round === 0 ? 'Try again' : 'Start a new set';
+          startButtonLabel.textContent = round === 0 ? 'Try again' : 'Start a new set';
           setResult('Check that this user has access to music in Jellyfin.', 'error');
+          refreshChallenges();
         } finally {
           if (roundSessionId === sessionId) requestInProgress = false;
         }
@@ -2106,9 +2378,8 @@
 
         const artist = getArtistLabels(currentTrack).join(', ') || 'Unknown artist';
         const roundResult = roundResults[round - 1];
-        if (timedOut) {
-          setResult('No answer submitted. The song was:', 'incorrect');
-        }
+        revealNote.hidden = !timedOut;
+        if (timedOut) setResult('');
         stageTitle.textContent = currentTrack.Name || 'Unknown song';
         stageCopy.textContent = roundResult.songYearMode
           ? [artist, roundResult.album, roundResult.albumReleaseYear].filter(Boolean).join(' · ')
@@ -2222,15 +2493,33 @@
             });
           return;
         }
-        if (!updateSourceWarning()) {
+        beginGame(null);
+      });
+
+      function beginGame(challenge) {
+        if (sessionActive) return;
+        activeChallenge = challenge;
+        if (!challenge && !updateSourceWarning()) {
           setResult(sourceWarning.textContent, 'error');
           return;
         }
+        currentGameId = newGameId();
+        completedGame = null;
+        completionActions.hidden = true;
+        challengeFriendsButton.textContent = 'Challenge your friends';
+        retrySaveButton.hidden = true;
+        poolWarning.hidden = true;
         sessionId++;
         sessionActive = true;
         pendingPlayback = null;
         requestInProgress = false;
-        applySessionSettings();
+        if (challenge) {
+          totalRounds = challenge.trackIds.length;
+          guessingSeconds = challenge.guessingSeconds;
+          revealSeconds = challenge.revealSeconds;
+        } else {
+          applySessionSettings();
+        }
         sessionSettingsFields.disabled = true;
         answerInput.placeholder = 'Type the song title or artist';
         round = 0;
@@ -2239,18 +2528,19 @@
         resultsBody.replaceChildren();
         resultsSummary.hidden = true;
         totalCount = null;
-        decadeTrackCounts.clear();
         activeDecadeKey = '';
         popularTracks = null;
         popularDecadeMatches.clear();
         popularGenreMatches = null;
+        libraryPools.clear();
         usedPopularArtists.clear();
         usedExpertArtists.clear();
         usedIds.clear();
         scoreLabel.textContent = '0';
+        challengeList.querySelectorAll('button').forEach(button => { button.disabled = true; });
         answerInput.focus();
         loadRound(sessionId);
-      });
+      }
 
       function setVolumeControlOpen(isOpen) {
         volumePanel.hidden = !isOpen;
@@ -2276,13 +2566,14 @@
 
       function resetSourceSampling() {
         totalCount = null;
-        decadeTrackCounts.clear();
         activeDecadeKey = '';
         popularDecadeMatches.clear();
         usedIds.clear();
         usedPopularArtists.clear();
         usedExpertArtists.clear();
         popularGenreMatches = null;
+        libraryPools.clear();
+        poolWarning.hidden = true;
       }
 
       sourceSelect.addEventListener('change', () => {
@@ -2346,6 +2637,8 @@
         startButton.disabled = true;
         stageTitle.textContent = 'Jellyfin API unavailable';
         stageCopy.textContent = 'Open this page from a signed-in Jellyfin session.';
+        leaderboardStatus.textContent = 'Sign in to view the leaderboard.';
+        challengesStatus.textContent = 'Sign in to view challenges.';
       } else {
         startButton.disabled = true;
         api.getCurrentUser().then(user => {
@@ -2353,6 +2646,8 @@
         }).catch(() => {});
         loadSettings().finally(() => { startButton.disabled = false; });
         loadPlaylists();
+        refreshLeaderboard();
+        refreshChallenges();
       }
     })();
   </script>

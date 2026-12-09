@@ -1,0 +1,45 @@
+name: Publish plugin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jellyblindtest-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test release preparation
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Prepare release
+        id: release
+        run: |
+          version=$(python3 scripts/prepare_release.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build and package
+        run: |
+          make package
+          cp plugin/JellyBlindTest.zip "plugin/releases/JellyBlindTest-${{ steps.release.outputs.version }}.zip"
+      - name: Publish catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json plugin/meta.json plugin/source/meta.json plugin/source/build.yaml \
+            plugin/source/JellyBlindTest.csproj plugin/JellyBlindTest.zip plugin/releases
+          git diff --cached --quiet && { echo "No release changes to publish"; exit 1; }
+          git commit -m "Release ${{ steps.release.outputs.version }} [skip ci]"
+          git push origin HEAD:main
